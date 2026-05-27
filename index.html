@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Dauphin à Bosse</title>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: black; font-family: -apple-system, sans-serif; }
+    model-viewer { width: 100vw; height: 100vh; }
+
+    /* Écran de démarrage */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #020e1f, #041830);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      gap: 24px;
+      transition: opacity 0.6s;
+    }
+    #splash.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #splash h1 {
+      color: white;
+      font-size: 26px;
+      font-weight: 700;
+      text-align: center;
+    }
+    #splash p {
+      color: rgba(255,255,255,0.6);
+      font-size: 14px;
+      text-align: center;
+      line-height: 1.6;
+      max-width: 260px;
+    }
+    #start-btn {
+      background: #1D9E75;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 40px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* Bouton AR */
+    #ar-button {
+      position: absolute;
+      bottom: 160px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1D9E75;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    #ar-button[hidden] { display: none; }
+
+    /* Bouton son */
+    #sound-btn {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(0,150,100,0.8);
+      border: 1.5px solid rgba(255,255,255,0.3);
+      color: white;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Écran de démarrage -->
+  <div id="splash">
+    <div style="font-size:64px">🐬</div>
+    <h1>Dauphin à Bosse</h1>
+    <p>Découvrez le dauphin à bosse en réalité augmentée dans votre environnement réel</p>
+    <button id="start-btn">▶ Lancer l'expérience</button>
+  </div>
+
+  <model-viewer
+    id="dolphin"
+    src="assets/models/Dauphinabosse.glb"
+    ios-src="assets/models/Dauphinabosse.usdz"
+    ar
+    ar-modes="quick-look scene-viewer webxr"
+    camera-controls
+    autoplay
+    animation-name="Swim Cycle"
+    shadow-intensity="1"
+    environment-image="neutral"
+    exposure="1"
+    scale="1 1 1"
+    ar-placement="floor"
+    ar-button="#ar-button">
+    <button slot="ar-button" id="ar-button">
+      📱 Voir en réalité augmentée
+    </button>
+  </model-viewer>
+
+  <div id="sound-btn">🔊</div>
+
+  <audio id="audio" loop preload="auto">
+    <source src="assets/sounds/Dauphinaboss.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    const mv = document.querySelector("#dolphin");
+    const audio = document.getElementById("audio");
+    const btn = document.getElementById("sound-btn");
+    const splash = document.getElementById("splash");
+    const startBtn = document.getElementById("start-btn");
+    let soundOn = false;
+
+    // Bouton démarrage — déverrouille le son iOS
+    startBtn.addEventListener("click", () => {
+      // Lancer le son immédiatement depuis ce tap
+      audio.play().then(() => {
+        soundOn = true;
+        btn.textContent = "🔊";
+      }).catch(() => {});
+
+      // Masquer l'écran de démarrage
+      splash.classList.add("hidden");
+    });
+
+    // Animation au chargement
+    mv.addEventListener("load", () => {
+      mv.animationName = "Swim Cycle";
+      mv.play({ repetitions: Infinity });
+    });
+
+    // Bouton mute/unmute
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (soundOn) {
+        audio.pause();
+        soundOn = false;
+        btn.textContent = "🔇";
+      } else {
+        audio.play().then(() => {
+          soundOn = true;
+          btn.textContent = "🔊";
+        }).catch(() => {});
+      }
+    });
+
+    // AR status
+    mv.addEventListener("ar-status", (e) => {
+      if (e.detail.status === "session-started") {
+        mv.play({ repetitions: Infinity });
+      }
+    });
+  </script>
+
+</body>
+</html>
